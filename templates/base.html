@@ -1,0 +1,130 @@
+{% load static humanize %}<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="same-origin">
+    <title>{% block title %}HeartAnchor{% endblock %}</title>
+    <meta name="description" content="{% block description %}HeartAnchor connects people who need help with the neighbours who can give it.{% endblock %}">
+
+    {# Tailwind via the Play CDN: no build step, no node toolchain. The cost is #}
+    {# that the browser compiles the CSS on each load - fine for development,  #}
+    {# and the first thing to replace with a compiled stylesheet in production. #}
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              // The warm base. #FDFBF7 is the page; the rest are surfaces.
+              cream: {
+                50: '#FDFBF7',
+                100: '#FAF5EC',
+                200: '#F2E9DA',
+                300: '#E7D9C3',
+              },
+              // Soft terracotta for accents, rules and urgency.
+              terracotta: {
+                50: '#FBF1ED',
+                100: '#F6E0D6',
+                200: '#EFC7B6',
+                300: '#E5A98F',
+                400: '#D98A68',
+                500: '#C96F4A',
+                600: '#B25A38',
+                700: '#8F472C',
+                800: '#6E3722',
+              },
+            },
+            fontFamily: {
+              display: ['Fraunces', 'Georgia', 'serif'],
+              sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            },
+          },
+        },
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700;9..144,900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+  </head>
+  <body class="flex h-full min-h-screen flex-col bg-cream-50 font-sans text-stone-800 antialiased">
+
+    <a href="#main"
+       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-emerald-700 focus:px-4 focus:py-2 focus:text-white focus:shadow-lg">
+      Skip to content
+    </a>
+
+    <header class="border-b border-terracotta-100 bg-cream-50/90 backdrop-blur">
+      <nav class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-6"
+           aria-label="Main">
+        <a href="{% url 'home' %}" class="flex items-center gap-2 text-lg font-bold tracking-tight text-stone-900">
+          <span aria-hidden="true" class="text-terracotta-500">&#9875;</span>
+          HeartAnchor
+        </a>
+
+        <ul class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium">
+          {% if user.is_authenticated %}
+            {% if user.is_donor or user.is_admin_role or user.is_superuser %}
+              <li><a href="{% url 'aid:donor-dashboard' %}" class="rounded px-1 py-1 hover:text-terracotta-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Giving</a></li>
+            {% endif %}
+            {% if user.is_recipient or user.is_admin_role or user.is_superuser %}
+              <li><a href="{% url 'aid:request-board' %}" class="rounded px-1 py-1 hover:text-terracotta-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">My requests</a></li>
+            {% endif %}
+            {% if user.is_volunteer or user.is_admin_role or user.is_superuser %}
+              <li><a href="{% url 'aid:volunteer-task-center' %}" class="rounded px-1 py-1 hover:text-terracotta-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Task centre</a></li>
+            {% endif %}
+          {% endif %}
+        </ul>
+
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          {% if user.is_authenticated %}
+            <span class="hidden text-stone-500 sm:inline">{{ user.get_role_display }}</span>
+            {# Logout is POST-only since Django 5.0; a link would return 405. #}
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button type="submit"
+                      class="rounded-lg border border-terracotta-200 px-3 py-2 font-medium text-stone-700 transition hover:border-terracotta-400 hover:text-terracotta-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+                Sign out
+              </button>
+            </form>
+          {% else %}
+            <a href="{% url 'login' %}"
+               class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+              Sign in
+            </a>
+          {% endif %}
+        </div>
+      </nav>
+    </header>
+
+    {# Announced politely rather than stealing focus mid-read. #}
+    {% if messages %}
+      <div class="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6" aria-live="polite" aria-atomic="true">
+        {% for message in messages %}
+          <div class="mb-2 rounded-lg border px-4 py-3 text-sm
+                      {% if message.tags == 'error' %}border-red-200 bg-red-50 text-red-800
+                      {% elif message.tags == 'warning' %}border-amber-200 bg-amber-50 text-amber-900
+                      {% elif message.tags == 'success' %}border-emerald-200 bg-emerald-50 text-emerald-900
+                      {% else %}border-terracotta-200 bg-terracotta-50 text-stone-700{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-t border-terracotta-100 bg-cream-100">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-stone-500 sm:px-6">
+        <p>HeartAnchor &mdash; mutual aid, kept private.</p>
+        <p>Card details never reach our servers.</p>
+      </div>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Your requests &mdash; HeartAnchor{% endblock %}
+
+{% block content %}
+
+  <header class="mb-8">
+    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta-600">Recipient</p>
+    <h1 class="mt-2 font-display text-4xl font-black tracking-tighter text-stone-900 sm:text-5xl">
+      Your requests
+    </h1>
+    <p class="mt-3 max-w-2xl text-stone-600">
+      Only you can see this list. Requests are never browsable by other people.
+    </p>
+  </header>
+
+  {# Summary — three numbers, read as a definition list. #}
+  <dl class="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
+    <div class="rounded-xl border border-terracotta-100 bg-white p-4">
+      <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">Open</dt>
+      <dd class="mt-1 font-display text-3xl font-black tracking-tighter text-stone-900">{{ open_count }}</dd>
+    </div>
+    <div class="rounded-xl border border-terracotta-100 bg-white p-4">
+      <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">Fulfilled</dt>
+      <dd class="mt-1 font-display text-3xl font-black tracking-tighter text-stone-900">{{ fulfilled_count }}</dd>
+    </div>
+    <div class="col-span-2 rounded-xl border border-terracotta-100 bg-terracotta-50 p-4 sm:col-span-1">
+      <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-terracotta-700">You may hold</dt>
+      <dd class="mt-1 font-display text-3xl font-black tracking-tighter text-stone-900">{{ max_open_requests }}</dd>
+    </div>
+  </dl>
+
+  {# ================= New request ================= #}
+  <details class="mb-10 rounded-2xl border border-terracotta-100 bg-white shadow-sm">
+    <summary class="cursor-pointer rounded-2xl px-6 py-5 font-display text-xl font-bold tracking-tight text-stone-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+      Post a new request
+    </summary>
+
+    <div class="border-t border-terracotta-100 px-6 py-6">
+      <form method="post" action="{% url 'aid:request-create' %}" class="space-y-5" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="grid gap-4 sm:grid-cols-[2fr_1fr]">
+          {% include "partials/field.html" with field=form.title %}
+          {% include "partials/field.html" with field=form.urgency %}
+        </div>
+
+        {% include "partials/field.html" with field=form.description %}
+
+        <fieldset class="rounded-xl border border-terracotta-100 p-4">
+          <legend class="px-2 text-sm font-semibold text-stone-800">Where</legend>
+          <p class="mb-4 text-xs leading-relaxed text-stone-500">
+            Your city is shown to volunteers. Your street address is not, and
+            exact coordinates are never taken from this form.
+          </p>
+          <div class="grid gap-4 sm:grid-cols-2">
+            {% include "partials/field.html" with field=form.address_line %}
+            {% include "partials/field.html" with field=form.city %}
+            {% include "partials/field.html" with field=form.region %}
+            {% include "partials/field.html" with field=form.postal_code %}
+            {% include "partials/field.html" with field=form.country %}
+          </div>
+        </fieldset>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          {% include "partials/field.html" with field=form.people_affected %}
+          {% include "partials/field.html" with field=form.needed_by %}
+        </div>
+
+        <button type="submit"
+                class="w-full rounded-lg bg-emerald-700 px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:w-auto">
+          Post request
+        </button>
+        <p class="text-xs leading-relaxed text-stone-500">
+          High and critical requests message every opted-in volunteer nearby
+          straight away. Please use those for something genuinely urgent.
+        </p>
+      </form>
+    </div>
+  </details>
+
+  {# ================= Filters ================= #}
+  <form method="get" class="mb-6" role="search" aria-labelledby="filter-heading">
+    <h2 id="filter-heading" class="sr-only">Filter your requests</h2>
+
+    <fieldset class="rounded-xl border border-terracotta-100 bg-cream-100 p-4">
+      <legend class="px-2 text-sm font-semibold text-stone-800">Filter</legend>
+
+      <div class="flex flex-wrap items-end gap-4">
+        <div>
+          <label for="filter-q" class="block text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">Search</label>
+          <input type="search" id="filter-q" name="q" value="{{ search_query }}"
+                 class="mt-1.5 block w-56 rounded-lg border border-terracotta-200 bg-white px-3 py-2.5 text-stone-900 shadow-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/40">
+        </div>
+
+        <div>
+          <label for="filter-status" class="block text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">Status</label>
+          <select id="filter-status" name="status"
+                  class="mt-1.5 block rounded-lg border border-terracotta-200 bg-white px-3 py-2.5 text-stone-900 shadow-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/40">
+            <option value="">All statuses</option>
+            {% for value, label in status_choices %}
+              <option value="{{ value }}" {% if active_status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="filter-urgency" class="block text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">Urgency</label>
+          <select id="filter-urgency" name="urgency"
+                  class="mt-1.5 block rounded-lg border border-terracotta-200 bg-white px-3 py-2.5 text-stone-900 shadow-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/40">
+            <option value="">Any urgency</option>
+            {% for value, label in urgency_choices %}
+              <option value="{{ value }}" {% if active_urgency == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <button type="submit"
+                class="rounded-lg bg-emerald-700 px-5 py-2.5 font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+          Apply
+        </button>
+
+        {% if active_status or active_urgency or search_query %}
+          <a href="{% url 'aid:request-board' %}"
+             class="rounded-lg border border-terracotta-200 px-5 py-2.5 font-medium text-stone-700 transition hover:border-terracotta-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+            Clear
+          </a>
+        {% endif %}
+      </div>
+    </fieldset>
+  </form>
+
+  {# ================= Results ================= #}
+  <h2 class="mb-4 font-display text-2xl font-bold tracking-tight text-stone-900">
+    {% if is_paginated %}{{ paginator.count }} request{{ paginator.count|pluralize }}{% else %}{{ requests|length }} request{{ requests|length|pluralize }}{% endif %}
+  </h2>
+
+  {% if requests %}
+    <ul class="space-y-4">
+      {% for help_request in requests %}
+        <li>
+          <article class="rounded-2xl border border-terracotta-100 bg-white p-6 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="min-w-0">
+                <h3 class="font-display text-xl font-bold tracking-tight text-stone-900">
+                  {{ help_request.title }}
+                </h3>
+                <p class="mt-1 text-sm text-stone-500">
+                  {{ help_request.city }}{% if help_request.region %}, {{ help_request.region }}{% endif %}
+                  &middot;
+                  <time datetime="{{ help_request.created_at|date:'c' }}">{{ help_request.created_at|naturaltime }}</time>
+                </p>
+              </div>
+
+              {#
+                Urgency is never colour alone: the badge always carries the
+                word too (WCAG 1.4.1). Same for status.
+              #}
+              <div class="flex shrink-0 flex-wrap items-center gap-2">
+                <span class="rounded-full px-3 py-1 text-xs font-semibold
+                  {% if help_request.urgency == 'CRITICAL' %}bg-terracotta-600 text-white
+                  {% elif help_request.urgency == 'HIGH' %}bg-terracotta-100 text-terracotta-800
+                  {% else %}bg-cream-200 text-stone-700{% endif %}">
+                  {{ help_request.get_urgency_display }} urgency
+                </span>
+                <span class="rounded-full px-3 py-1 text-xs font-semibold
+                  {% if help_request.status == 'FULFILLED' %}bg-emerald-50 text-emerald-800
+                  {% elif help_request.status == 'CANCELLED' or help_request.status == 'EXPIRED' %}bg-stone-100 text-stone-600
+                  {% else %}bg-amber-50 text-amber-800{% endif %}">
+                  {{ help_request.get_status_display }}
+                </span>
+              </div>
+            </div>
+
+            <p class="mt-4 whitespace-pre-line text-sm leading-relaxed text-stone-700">{{ help_request.description }}</p>
+
+            <dl class="mt-5 flex flex-wrap gap-x-8 gap-y-2 border-t border-terracotta-100 pt-4 text-sm">
+              <div class="flex gap-2">
+                <dt class="text-stone-500">People affected</dt>
+                <dd class="font-semibold text-stone-900">{{ help_request.people_affected }}</dd>
+              </div>
+              {% if help_request.needed_by %}
+                <div class="flex gap-2">
+                  <dt class="text-stone-500">Needed by</dt>
+                  <dd class="font-semibold {% if help_request.is_overdue %}text-red-700{% else %}text-stone-900{% endif %}">
+                    <time datetime="{{ help_request.needed_by|date:'c' }}">{{ help_request.needed_by|naturaltime }}</time>
+                    {% if help_request.is_overdue %}<span class="font-normal">(overdue)</span>{% endif %}
+                  </dd>
+                </div>
+              {% endif %}
+              <div class="flex gap-2">
+                <dt class="text-stone-500">Alerts sent</dt>
+                <dd class="font-semibold text-stone-900">{{ help_request.alert_count }}</dd>
+              </div>
+            </dl>
+
+            {% if help_request.status == 'OPEN' or help_request.status == 'IN_PROGRESS' %}
+              <div class="mt-5 flex flex-wrap gap-2 border-t border-terracotta-100 pt-4">
+                {# Status changes are POST, never a GET link - a link would let a
+                   prefetcher or a crawler cancel someone's request. #}
+                <form method="post" action="{% url 'aid:request-status' help_request.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="FULFILLED">
+                  <button type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+                    Mark fulfilled
+                  </button>
+                </form>
+                <form method="post" action="{% url 'aid:request-status' help_request.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="CANCELLED">
+                  <button type="submit" class="rounded-lg border border-terracotta-200 px-4 py-2 text-sm font-medium text-stone-700 transition hover:border-terracotta-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+                    Cancel
+                  </button>
+                </form>
+              </div>
+            {% elif help_request.status == 'CANCELLED' %}
+              <div class="mt-5 border-t border-terracotta-100 pt-4">
+                <form method="post" action="{% url 'aid:request-status' help_request.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="OPEN">
+                  <button type="submit" class="rounded-lg border border-terracotta-200 px-4 py-2 text-sm font-medium text-stone-700 transition hover:border-terracotta-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+                    Reopen
+                  </button>
+                </form>
+              </div>
+            {% endif %}
+          </article>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if is_paginated %}
+      <nav class="mt-8 flex items-center justify-between text-sm" aria-label="Request pages">
+        {% if page_obj.has_previous %}
+          <a href="{% querystring page=page_obj.previous_page_number %}" rel="prev" class="rounded-lg border border-terracotta-200 px-4 py-2 font-medium text-stone-700 hover:border-terracotta-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Previous</a>
+        {% else %}<span></span>{% endif %}
+        <span class="text-stone-500">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a href="{% querystring page=page_obj.next_page_number %}" rel="next" class="rounded-lg border border-terracotta-200 px-4 py-2 font-medium text-stone-700 hover:border-terracotta-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Next</a>
+        {% else %}<span></span>{% endif %}
+      </nav>
+    {% endif %}
+
+  {% else %}
+    <div class="rounded-2xl border border-dashed border-terracotta-200 bg-white px-6 py-12 text-center">
+      <p class="font-display text-xl font-bold text-stone-900">
+        {% if active_status or active_urgency or search_query %}Nothing matches that filter{% else %}No requests yet{% endif %}
+      </p>
+      <p class="mt-2 text-sm text-stone-600">
+        {% if active_status or active_urgency or search_query %}
+          Try clearing the filters above.
+        {% else %}
+          When you post a request, it will appear here.
+        {% endif %}
+      </p>
+    </div>
+  {% endif %}
+
+{% endblock %}

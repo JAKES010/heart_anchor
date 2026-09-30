@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% load static %}
+
+{% block title %}Task centre &mdash; HeartAnchor{% endblock %}
+
+{% block extra_head %}
+  {# Leaflet, pinned by version and subresource hash. Pinned so a compromise  #}
+  {# upstream cannot silently change what runs in a volunteer's browser.      #}
+  <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="">
+{% endblock %}
+
+{% block content %}
+
+  <header class="mb-8">
+    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta-600">Volunteer</p>
+    <h1 class="mt-2 font-display text-4xl font-black tracking-tighter text-stone-900 sm:text-5xl">
+      Task centre
+    </h1>
+    <p class="mt-3 max-w-2xl text-stone-600">
+      Requests near you. Pins are rounded to roughly a kilometre &mdash; the
+      exact address appears once you claim a task.
+    </p>
+  </header>
+
+  <dl class="mb-8 grid grid-cols-3 gap-4">
+    <div class="rounded-xl border border-terracotta-100 bg-white p-4">
+      <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">Active</dt>
+      <dd class="mt-1 font-display text-3xl font-black tracking-tighter text-stone-900">{{ claimed_count }}</dd>
+    </div>
+    <div class="rounded-xl border border-terracotta-100 bg-white p-4">
+      <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">Completed</dt>
+      <dd class="mt-1 font-display text-3xl font-black tracking-tighter text-stone-900">{{ completed_count }}</dd>
+    </div>
+    <div class="rounded-xl border border-terracotta-100 bg-terracotta-50 p-4">
+      <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-terracotta-700">Within</dt>
+      <dd class="mt-1 font-display text-3xl font-black tracking-tighter text-stone-900">{{ radius_km }}<span class="text-lg">km</span></dd>
+    </div>
+  </dl>
+
+  {# ================= Map ================= #}
+  <section aria-labelledby="map-heading" class="mb-10">
+    <h2 id="map-heading" class="mb-3 font-display text-2xl font-bold tracking-tight text-stone-900">
+      Nearby
+    </h2>
+
+    {% if map_points %}
+      <div id="map"
+           class="h-80 w-full overflow-hidden rounded-2xl border border-terracotta-100 shadow-sm sm:h-96"
+           role="img"
+           aria-label="Map of open requests near you. The same requests are listed in full below."></div>
+      <p class="mt-2 text-xs text-stone-500">
+        {{ map_points|length }} open request{{ map_points|length|pluralize }} plotted. Map data &copy; OpenStreetMap contributors.
+      </p>
+    {% else %}
+      <div class="rounded-2xl border border-dashed border-terracotta-200 bg-white px-6 py-10 text-center">
+        <p class="font-display text-lg font-bold text-stone-900">No open requests near you</p>
+        <p class="mt-2 text-sm text-stone-600">
+          Add a city and country (or coordinates) to your profile to be matched
+          to requests in your area. Without a location we deliberately show
+          nothing rather than everything.
+        </p>
+      </div>
+    {% endif %}
+  </section>
+
+  {# ================= Filter ================= #}
+  <form method="get" class="mb-6" aria-labelledby="nearby-filter-heading">
+    <fieldset class="rounded-xl border border-terracotta-100 bg-cream-100 p-4">
+      <legend id="nearby-filter-heading" class="px-2 text-sm font-semibold text-stone-800">Refine</legend>
+      <div class="flex flex-wrap items-end gap-4">
+        <div>
+          <label for="filter-radius" class="block text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">
+            Radius: <output id="radius-out" for="filter-radius">{{ radius_km }} km</output>
+          </label>
+          {# A plain range input, clamped to the same ceiling the view enforces. #}
+          <input type="range" id="filter-radius" name="radius" min="1" max="{{ max_radius_km }}"
+                 value="{{ radius_km }}" class="mt-2 block w-56 accent-emerald-700">
+        </div>
+
+        <div>
+          <label for="filter-urgency" class="block text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">Urgency</label>
+          <select id="filter-urgency" name="urgency"
+                  class="mt-1.5 block rounded-lg border border-terracotta-200 bg-white px-3 py-2.5 text-stone-900 shadow-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/40">
+            <option value="">Any urgency</option>
+            {% for value, label in urgency_choices %}
+              <option value="{{ value }}" {% if active_urgency == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <button type="submit"
+                class="rounded-lg bg-emerald-700 px-5 py-2.5 font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+          Apply
+        </button>
+      </div>
+    </fieldset>
+  </form>
+
+  {# ================= Nearby list ================= #}
+  <h2 class="mb-4 font-display text-2xl font-bold tracking-tight text-stone-900">
+    Open work nearby
+  </h2>
+
+  {% if nearby_page.object_list %}
+    <ul class="space-y-4">
+      {% for row in nearby_page.object_list %}
+        <li>
+          <article class="rounded-2xl border border-terracotta-100 bg-white p-6 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="min-w-0">
+                <h3 class="font-display text-xl font-bold tracking-tight text-stone-900">
+                  {{ row.request.title }}
+                </h3>
+                <p class="mt-1 text-sm text-stone-500">
+                  {{ row.request.city }}
+                  {% if row.distance_km is not None %}&middot; {{ row.distance_km|floatformat:1 }} km away{% endif %}
+                </p>
+              </div>
+              <span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold
+                {% if row.request.urgency == 'CRITICAL' %}bg-terracotta-600 text-white
+                {% elif row.request.urgency == 'HIGH' %}bg-terracotta-100 text-terracotta-800
+                {% else %}bg-cream-200 text-stone-700{% endif %}">
+                {{ row.request.get_urgency_display }} urgency
+              </span>
+            </div>
+
+            <p class="mt-4 text-sm leading-relaxed text-stone-700">
+              {{ row.request.description|truncatewords:40 }}
+            </p>
+
+            {# The street address is deliberately absent here. It is revealed
+               only after a claim succeeds. #}
+            {% if row.open_tasks %}
+              <ul class="mt-5 space-y-2 border-t border-terracotta-100 pt-4">
+                {% for task in row.open_tasks %}
+                  <li class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p class="font-medium text-stone-900">{{ task.title }}</p>
+                      {% if task.scheduled_for %}
+                        <p class="text-xs text-stone-500">
+                          <time datetime="{{ task.scheduled_for|date:'c' }}">{{ task.scheduled_for|naturaltime }}</time>
+                        </p>
+                      {% endif %}
+                    </div>
+                    <form method="post" action="{% url 'aid:task-claim' task.pk %}">
+                      {% csrf_token %}
+                      <button type="submit"
+                              class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+                        Claim task
+                      </button>
+                    </form>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="mt-5 border-t border-terracotta-100 pt-4 text-sm text-stone-500">
+                No open task posted against this request yet.
+              </p>
+            {% endif %}
+          </article>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if nearby_page.has_other_pages %}
+      <nav class="mt-6 flex items-center justify-between text-sm" aria-label="Nearby request pages">
+        {% if nearby_page.has_previous %}
+          <a href="{% querystring npage=nearby_page.previous_page_number %}" rel="prev" class="rounded-lg border border-terracotta-200 px-4 py-2 font-medium text-stone-700 hover:border-terracotta-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Previous</a>
+        {% else %}<span></span>{% endif %}
+        <span class="text-stone-500">Page {{ nearby_page.number }} of {{ nearby_page.paginator.num_pages }}</span>
+        {% if nearby_page.has_next %}
+          <a href="{% querystring npage=nearby_page.next_page_number %}" rel="next" class="rounded-lg border border-terracotta-200 px-4 py-2 font-medium text-stone-700 hover:border-terracotta-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Next</a>
+        {% else %}<span></span>{% endif %}
+      </nav>
+    {% endif %}
+
+  {% else %}
+    <div class="mb-10 rounded-2xl border border-dashed border-terracotta-200 bg-white px-6 py-10 text-center">
+      <p class="text-sm text-stone-600">
+        Nothing within {{ radius_km }} km{% if active_urgency %} at that urgency{% endif %}.
+        Try widening the radius above.
+      </p>
+    </div>
+  {% endif %}
+
+  {# ================= My tasks ================= #}
+  <h2 class="mb-4 mt-12 font-display text-2xl font-bold tracking-tight text-stone-900">
+    Your tasks
+  </h2>
+
+  {% if my_tasks %}
+    <ul class="space-y-4">
+      {% for task in my_tasks %}
+        <li>
+          <article class="rounded-2xl border border-terracotta-100 bg-white p-6 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="min-w-0">
+                <h3 class="font-display text-lg font-bold tracking-tight text-stone-900">{{ task.title }}</h3>
+                <p class="mt-1 text-sm text-stone-500">For &ldquo;{{ task.request.title }}&rdquo;</p>
+              </div>
+              <span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold
+                {% if task.status == 'COMPLETED' %}bg-emerald-50 text-emerald-800
+                {% elif task.status == 'ASSIGNED' %}bg-amber-50 text-amber-800
+                {% else %}bg-stone-100 text-stone-600{% endif %}">
+                {{ task.get_status_display }}
+              </span>
+            </div>
+
+            {# Claimed, so the address is now legitimately visible. #}
+            <p class="mt-4 rounded-lg bg-cream-100 px-4 py-3 text-sm text-stone-700">
+              <span class="font-semibold">Address:</span>
+              {{ task.request.address_line|default:"Not recorded" }},
+              {{ task.request.city }}{% if task.request.postal_code %} {{ task.request.postal_code }}{% endif %}
+            </p>
+
+            {% if task.description %}
+              <p class="mt-3 text-sm leading-relaxed text-stone-600">{{ task.description }}</p>
+            {% endif %}
+
+            {% if task.status != 'COMPLETED' %}
+              <form method="post" action="{% url 'aid:task-complete' task.pk %}" class="mt-5 space-y-4 border-t border-terracotta-100 pt-5">
+                {% csrf_token %}
+                {# Ids are suffixed per task: one shared form rendered in a loop
+                   would otherwise emit duplicate ids for every task. #}
+                <div class="grid gap-4 sm:grid-cols-[8rem_1fr]">
+                  <div>
+                    <label for="hours-{{ task.pk }}" class="block text-sm font-medium text-stone-800">Hours spent</label>
+                    <input type="number" step="0.01" min="0" name="hours_logged" id="hours-{{ task.pk }}"
+                           class="mt-1.5 block w-full rounded-lg border border-terracotta-200 bg-white px-3 py-2.5 text-stone-900 shadow-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/40">
+                  </div>
+                  <div>
+                    <label for="notes-{{ task.pk }}" class="block text-sm font-medium text-stone-800">Notes</label>
+                    <textarea name="notes" id="notes-{{ task.pk }}" rows="2"
+                              class="mt-1.5 block w-full rounded-lg border border-terracotta-200 bg-white px-3 py-2.5 text-stone-900 shadow-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/40"></textarea>
+                  </div>
+                </div>
+                <button type="submit"
+                        class="rounded-lg bg-emerald-700 px-5 py-2.5 font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+                  Mark complete
+                </button>
+              </form>
+            {% else %}
+              <p class="mt-4 border-t border-terracotta-100 pt-4 text-sm text-stone-500">
+                Completed
+                {% if task.completed_at %}
+                  <time datetime="{{ task.completed_at|date:'c' }}">{{ task.completed_at|naturaltime }}</time>
+                {% endif %}
+                {% if task.hours_logged %}&middot; {{ task.hours_logged }} hours logged{% endif %}
+              </p>
+            {% endif %}
+          </article>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if is_paginated %}
+      <nav class="mt-6 flex items-center justify-between text-sm" aria-label="Your task pages">
+        {% if page_obj.has_previous %}
+          <a href="{% querystring page=page_obj.previous_page_number %}" rel="prev" class="rounded-lg border border-terracotta-200 px-4 py-2 font-medium text-stone-700 hover:border-terracotta-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Previous</a>
+        {% else %}<span></span>{% endif %}
+        <span class="text-stone-500">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a href="{% querystring page=page_obj.next_page_number %}" rel="next" class="rounded-lg border border-terracotta-200 px-4 py-2 font-medium text-stone-700 hover:border-terracotta-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Next</a>
+        {% else %}<span></span>{% endif %}
+      </nav>
+    {% endif %}
+
+  {% else %}
+    <div class="rounded-2xl border border-dashed border-terracotta-200 bg-white px-6 py-10 text-center">
+      <p class="text-sm text-stone-600">You have not claimed a task yet.</p>
+    </div>
+  {% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+  {{ map_points|json_script:"map-points" }}
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+          crossorigin=""></script>
+  <script>
+    (function () {
+      var el = document.getElementById('map');
+      var dataEl = document.getElementById('map-points');
+      if (!el || !dataEl) { return; }
+
+      var points = JSON.parse(dataEl.textContent);
+      if (!points.length) { return; }
+
+      // No scroll-wheel zoom by default: hijacking the wheel traps a reader
+      // scrolling past the map. Ctrl+wheel still zooms, and the map is a
+      // progressive enhancement over the list below it.
+      var map = L.map(el, { scrollWheelZoom: false });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+
+      var bounds = [];
+      var markers = points.map(function (p) {
+        bounds.push([p.lat, p.lon]);
+
+        var popup = document.createElement('div');
+
+        // textContent, never innerHTML: a request title is user-supplied and
+        // would otherwise be an XSS sink reachable by any recipient.
+        var title = document.createElement('strong');
+        title.textContent = p.title;
+
+        var meta = document.createElement('div');
+        meta.textContent = p.city + ' · ' + p.urgency +
+          (p.distance_km !== null ? ' · ' + p.distance_km + ' km' : '');
+
+        popup.appendChild(title);
+        popup.appendChild(meta);
+
+        // Open requests get the accent colour so they read as actionable.
+        return L.circleMarker([p.lat, p.lon], {
+          radius: 9,
+          color: '#8F472C',
+          weight: 2,
+          fillColor: '#C96F4A',
+          fillOpacity: 0.75
+        }).bindPopup(popup).addTo(map);
+      });
+
+      if (bounds.length === 1) {
+        map.setView(bounds[0], 11);
+      } else {
+        map.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
+      }
+
+      document.getElementById('radius-out') &&
+        document.getElementById('filter-radius').addEventListener('input', function (e) {
+          document.getElementById('radius-out').textContent = e.target.value + ' km';
+        });
+    })();
+  </script>
+{% endblock %}

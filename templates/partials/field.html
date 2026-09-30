@@ -1,0 +1,27 @@
+{% comment %}
+One labelled form control, with its help text and errors wired up for screen
+readers. Include with:  {% include "partials/field.html" with field=form.amount %}
+
+The ids match the `aria-describedby` the form sets on the widget, so the
+association survives without the template and the form having to agree on
+anything else.
+{% endcomment %}
+<div>
+  <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-stone-800">
+    {{ field.label }}{% if field.field.required %}<span class="ml-1 text-terracotta-600" aria-hidden="true">*</span><span class="sr-only">(required)</span>{% endif %}
+  </label>
+
+  <div class="mt-1.5">{{ field }}</div>
+
+  {% if field.help_text %}
+    <p id="id_{{ field.name }}_helptext" class="mt-1.5 text-xs leading-relaxed text-stone-500">{{ field.help_text }}</p>
+  {% endif %}
+
+  {% if field.errors %}
+    <div id="id_{{ field.name }}_error" role="alert" class="mt-1.5 space-y-1">
+      {% for error in field.errors %}
+        <p class="text-sm font-medium text-red-700">{{ error }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>

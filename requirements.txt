@@ -1,0 +1,8 @@
+# Generated from pyproject.toml - this is a uv project, so prefer `uv sync`.
+# Kept in sync for environments that install with pip.
+argon2-cffi>=23.1
+celery[redis]>=5.4
+django>=5.1,<7.0
+python-dotenv>=1.0
+stripe>=15.6.1
+twilio>=9.3

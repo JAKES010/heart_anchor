@@ -1,0 +1,21 @@
+[project]
+name = "heart-anchor"
+version = "0.1.0"
+description = "HeartAnchor - a secure mutual-aid platform built with Django."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "argon2-cffi>=23.1",
+    "celery[redis]>=5.4",
+    # >=5.1 for {% querystring %} in pagination; <7.0 so the pin admits the
+    # 6.x already installed rather than silently downgrading it on sync.
+    "django>=5.1,<7.0",
+    "python-dotenv>=1.0",
+    "stripe>=15.6.1",
+    "twilio>=9.3",
+]
+
+# A Django project is deployed (WSGI/ASGI), not pip-installed as a library.
+# Disabling packaging lets `src/` hold several top-level Django apps.
+[tool.uv]
+package = false
