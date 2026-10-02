@@ -16,24 +16,27 @@
         theme: {
           extend: {
             colors: {
-              // The warm base. #FDFBF7 is the page; the rest are surfaces.
-              cream: {
-                50: '#FDFBF7',
-                100: '#FAF5EC',
-                200: '#F2E9DA',
-                300: '#E7D9C3',
+              brand: {
+                50: '#F3F7F9',
+                100: '#E8F0F3',
+                200: '#D6E2E7',
+                300: '#B9CED7',
+                400: '#6E8C96',
+                500: '#355B66',
+                600: '#234A54',
+                700: '#173C45',
+                800: '#122F38',
+                900: '#0E252C',
               },
-              // Soft terracotta for accents, rules and urgency.
-              terracotta: {
-                50: '#FBF1ED',
-                100: '#F6E0D6',
-                200: '#EFC7B6',
-                300: '#E5A98F',
-                400: '#D98A68',
-                500: '#C96F4A',
-                600: '#B25A38',
-                700: '#8F472C',
-                800: '#6E3722',
+              slate: {
+                950: '#0B1220',
+              },
+              accent: {
+                50: '#F5F1EA',
+                100: '#EDE1CD',
+                400: '#9A7A4B',
+                500: '#85663E',
+                600: '#6F5237',
               },
             },
             fontFamily: {
@@ -49,49 +52,48 @@
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700;9..144,900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     {% block extra_head %}{% endblock %}
   </head>
-  <body class="flex h-full min-h-screen flex-col bg-cream-50 font-sans text-stone-800 antialiased">
+  <body class="flex h-full min-h-screen flex-col bg-slate-100 font-sans text-slate-800 antialiased">
 
     <a href="#main"
-       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-emerald-700 focus:px-4 focus:py-2 focus:text-white focus:shadow-lg">
+       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-white focus:shadow-lg">
       Skip to content
     </a>
 
-    <header class="border-b border-terracotta-100 bg-cream-50/90 backdrop-blur">
-      <nav class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-6"
+    <header class="border-b border-slate-200 bg-slate-950 text-slate-100">
+      <nav class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-6"
            aria-label="Main">
-        <a href="{% url 'home' %}" class="flex items-center gap-2 text-lg font-bold tracking-tight text-stone-900">
-          <span aria-hidden="true" class="text-terracotta-500">&#9875;</span>
+        <a href="{% url 'home' %}" class="flex items-center gap-2 text-lg font-semibold tracking-tight text-white">
+          <span aria-hidden="true" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-sm text-white">HA</span>
           HeartAnchor
         </a>
 
-        <ul class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium">
+        <ul class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-slate-300">
           {% if user.is_authenticated %}
             {% if user.is_donor or user.is_admin_role or user.is_superuser %}
-              <li><a href="{% url 'aid:donor-dashboard' %}" class="rounded px-1 py-1 hover:text-terracotta-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Giving</a></li>
+              <li><a href="{% url 'aid:donor-dashboard' %}" class="rounded px-1 py-1 transition hover:text-white">Giving</a></li>
             {% endif %}
             {% if user.is_recipient or user.is_admin_role or user.is_superuser %}
-              <li><a href="{% url 'aid:request-board' %}" class="rounded px-1 py-1 hover:text-terracotta-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">My requests</a></li>
+              <li><a href="{% url 'aid:request-board' %}" class="rounded px-1 py-1 transition hover:text-white">Requests</a></li>
             {% endif %}
             {% if user.is_volunteer or user.is_admin_role or user.is_superuser %}
-              <li><a href="{% url 'aid:volunteer-task-center' %}" class="rounded px-1 py-1 hover:text-terracotta-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Task centre</a></li>
+              <li><a href="{% url 'aid:volunteer-task-center' %}" class="rounded px-1 py-1 transition hover:text-white">Task centre</a></li>
             {% endif %}
           {% endif %}
         </ul>
 
         <div class="ml-auto flex items-center gap-3 text-sm">
           {% if user.is_authenticated %}
-            <span class="hidden text-stone-500 sm:inline">{{ user.get_role_display }}</span>
-            {# Logout is POST-only since Django 5.0; a link would return 405. #}
+            <span class="hidden text-slate-300 sm:inline">{{ user.get_role_display }}</span>
             <form method="post" action="{% url 'logout' %}">
               {% csrf_token %}
               <button type="submit"
-                      class="rounded-lg border border-terracotta-200 px-3 py-2 font-medium text-stone-700 transition hover:border-terracotta-400 hover:text-terracotta-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+                      class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-medium text-slate-100 transition hover:border-slate-500 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300">
                 Sign out
               </button>
             </form>
           {% else %}
             <a href="{% url 'login' %}"
-               class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+               class="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-brand-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300">
               Sign in
             </a>
           {% endif %}
@@ -114,13 +116,13 @@
       </div>
     {% endif %}
 
-    <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+    <main id="main" class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
       {% block content %}{% endblock %}
     </main>
 
-    <footer class="border-t border-terracotta-100 bg-cream-100">
-      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-stone-500 sm:px-6">
-        <p>HeartAnchor &mdash; mutual aid, kept private.</p>
+    <footer class="border-t border-slate-200 bg-slate-950 text-slate-300">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm sm:px-6">
+        <p>HeartAnchor &mdash; structured support for urgent needs.</p>
         <p>Card details never reach our servers.</p>
       </div>
     </footer>

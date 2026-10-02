@@ -1,153 +1,126 @@
 {% extends "base.html" %}
 {% load humanize %}
 
-{% block title %}HeartAnchor &mdash; help, from the people next door{% endblock %}
+{% block title %}HeartAnchor &mdash; trusted support infrastructure{% endblock %}
 
 {% block content %}
 
-  {# ---------- Hero: the typographic statement ---------- #}
-  <section class="pb-16 pt-4 sm:pb-24">
-    <p class="mb-6 inline-flex items-center gap-2 rounded-full border border-terracotta-200 bg-terracotta-50 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-terracotta-700">
-      <span aria-hidden="true">&#9875;</span> Mutual aid, kept private
-    </p>
-
-    <h1 class="max-w-4xl font-display text-5xl font-black leading-[0.95] tracking-tighter text-stone-900 sm:text-7xl lg:text-8xl">
-      Someone nearby
-      <span class="block text-terracotta-500">can help.</span>
-      <span class="block">Right now.</span>
-    </h1>
-
-    <p class="mt-8 max-w-2xl text-lg leading-relaxed text-stone-600 sm:text-xl">
-      HeartAnchor turns a request for help into a message on the phone of a
-      verified neighbour &mdash; usually within a minute. Ask, give, or show up.
-      The people closest to a problem are usually the best placed to solve it.
-    </p>
-
-    <div class="mt-10 flex flex-wrap items-center gap-3">
-      {% if user.is_authenticated %}
-        {% if user.is_donor %}<a href="{% url 'aid:donor-dashboard' %}" class="rounded-lg bg-emerald-700 px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Open your giving</a>{% endif %}
-        {% if user.is_recipient %}<a href="{% url 'aid:request-board' %}" class="rounded-lg bg-emerald-700 px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Post a request</a>{% endif %}
-        {% if user.is_volunteer %}<a href="{% url 'aid:volunteer-task-center' %}" class="rounded-lg bg-emerald-700 px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">See what is near you</a>{% endif %}
-      {% else %}
-        <a href="{% url 'login' %}" class="rounded-lg bg-emerald-700 px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
-          Sign in to get started
-        </a>
-        <span class="text-sm text-stone-500">Donors, recipients and volunteers all start here.</span>
-      {% endif %}
-    </div>
-  </section>
-
-  {# ---------- Full-bleed typographic callout ---------- #}
-  <section class="border-y border-terracotta-200 bg-terracotta-50 py-16 sm:py-20" aria-labelledby="manifesto">
-    <h2 id="manifesto" class="sr-only">What we believe</h2>
-    <div class="mx-auto max-w-4xl text-center">
-      <p class="font-display text-3xl font-black uppercase leading-[1.05] tracking-tighter text-stone-900 sm:text-5xl">
-        Nobody should have to
-        <span class="text-terracotta-600">prove they deserve</span>
-        a bag of groceries.
-      </p>
-      <p class="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-stone-600 sm:text-lg">
-        So we ask for less. No case files, no interviews, no queue. A request
-        carries a city and an urgency &mdash; never an address, never a name,
-        until a volunteer has actually accepted the task.
-      </p>
-    </div>
-  </section>
-
-  {# ---------- The four pillars ---------- #}
-  <section class="py-16 sm:py-24" aria-labelledby="pillars">
-    <h2 id="pillars" class="font-display text-3xl font-black tracking-tight text-stone-900 sm:text-4xl">
-      Four ways in
-    </h2>
-    <p class="mt-3 max-w-2xl text-stone-600">
-      One account, one role. Each role sees only what it needs to.
-    </p>
-
-    <ul class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      {% for pillar in pillars %}
-        <li class="flex flex-col rounded-2xl border border-terracotta-100 bg-white p-6 shadow-sm">
-          <span class="font-display text-4xl font-black text-terracotta-300" aria-hidden="true">0{{ forloop.counter }}</span>
-          <h3 class="mt-4 font-display text-2xl font-bold tracking-tight text-stone-900">{{ pillar.title }}</h3>
-          <p class="mt-2 text-sm leading-relaxed text-stone-600">{{ pillar.blurb }}</p>
-        </li>
-      {% endfor %}
-    </ul>
-  </section>
-
-  {# ---------- Counters: aggregates only, never a list of open requests ------ #}
-  <section class="rounded-3xl bg-stone-900 px-6 py-14 text-cream-50 sm:px-12" aria-labelledby="numbers">
-    <h2 id="numbers" class="font-display text-3xl font-black tracking-tight text-white sm:text-4xl">
-      What the network has done
-    </h2>
-    <p class="mt-3 max-w-xl text-sm text-stone-300">
-      Totals, not listings &mdash; publishing a live map of open requests would
-      tell anyone who is in crisis and where.
-    </p>
-
-    <dl class="mt-10 grid grid-cols-2 gap-8 sm:grid-cols-4">
+  <section class="pb-14 pt-4 sm:pb-20">
+    <div class="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
       <div>
-        <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-terracotta-300">Open requests</dt>
-        <dd class="mt-2 font-display text-5xl font-black tracking-tighter text-white">{{ open_request_count|intcomma }}</dd>
-      </div>
-      <div>
-        <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-terracotta-300">Fulfilled</dt>
-        <dd class="mt-2 font-display text-5xl font-black tracking-tighter text-white">{{ fulfilled_count|intcomma }}</dd>
-      </div>
-      <div>
-        <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-terracotta-300">Volunteers</dt>
-        <dd class="mt-2 font-display text-5xl font-black tracking-tighter text-white">{{ volunteer_count|intcomma }}</dd>
-      </div>
-      <div>
-        <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-terracotta-300">Given (USD)</dt>
-        <dd class="mt-2 font-display text-5xl font-black tracking-tighter text-white">${{ funds_raised|floatformat:0|intcomma }}</dd>
-      </div>
-    </dl>
-  </section>
-
-  {# ---------- Security / privacy stance ---------- #}
-  <section class="py-16 sm:py-24" aria-labelledby="trust">
-    <div class="grid gap-10 lg:grid-cols-2">
-      <div>
-        <h2 id="trust" class="font-display text-3xl font-black tracking-tight text-stone-900 sm:text-4xl">
-          Built to be trusted with hard moments
-        </h2>
-        <p class="mt-4 text-stone-600">
-          None of this is decoration. Each item below is a decision that makes
-          the platform safe to use when someone is already having a bad week.
+        <p class="mb-6 inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">
+          Trusted community support
         </p>
+
+        <h1 class="max-w-3xl font-display text-5xl font-black leading-[0.95] tracking-tighter text-slate-950 sm:text-6xl lg:text-7xl">
+          Responsible support for the moments that matter.
+        </h1>
+
+        <p class="mt-7 max-w-xl text-lg leading-relaxed text-slate-600 sm:text-xl">
+          HeartAnchor gives local networks a practical way to respond quickly, safely,
+          and with the right level of oversight when someone needs help.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          {% if user.is_authenticated %}
+            {% if user.is_donor %}<a href="{% url 'aid:donor-dashboard' %}" class="rounded-lg bg-brand-700 px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-brand-600">Open giving</a>{% endif %}
+            {% if user.is_recipient %}<a href="{% url 'aid:request-board' %}" class="rounded-lg bg-brand-700 px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-brand-600">Create request</a>{% endif %}
+            {% if user.is_volunteer %}<a href="{% url 'aid:volunteer-task-center' %}" class="rounded-lg bg-brand-700 px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-brand-600">View tasks</a>{% endif %}
+          {% else %}
+            <a href="{% url 'login' %}" class="rounded-lg bg-brand-700 px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-brand-600">
+              Sign in
+            </a>
+            <a href="{% url 'login' %}" class="rounded-lg border border-slate-300 bg-white px-6 py-3.5 font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 hover:text-slate-900">
+              Request access
+            </a>
+          {% endif %}
+          <a href="#platform" class="rounded-lg border border-slate-300 bg-white px-6 py-3.5 font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 hover:text-slate-900">
+            How it works
+          </a>
+        </div>
       </div>
 
-      <dl class="space-y-6">
-        <div class="border-l-2 border-emerald-700 pl-5">
-          <dt class="font-semibold text-stone-900">We never see your card</dt>
-          <dd class="mt-1 text-sm text-stone-600">
-            Donations store an inert provider token and a charge reference. No
-            card number, expiry or CVV exists anywhere in our database.
-          </dd>
+      <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_20px_55px_rgba(15,23,42,0.08)]">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-5">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Network status</p>
+            <h2 class="mt-2 text-2xl font-bold text-slate-900">Operational overview</h2>
+          </div>
+          <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Live</span>
         </div>
-        <div class="border-l-2 border-emerald-700 pl-5">
-          <dt class="font-semibold text-stone-900">Addresses stay behind consent</dt>
-          <dd class="mt-1 text-sm text-stone-600">
-            Alerts and maps show a fuzzed neighbourhood, roughly rounded to a
-            kilometre. The street address appears only after a volunteer has
-            claimed the task.
-          </dd>
+
+        <dl class="mt-6 space-y-5">
+          <div class="rounded-2xl bg-slate-50 p-4">
+            <dt class="text-xs uppercase tracking-[0.14em] text-slate-500">Open requests</dt>
+            <dd class="mt-2 text-4xl font-bold tracking-tight text-slate-900">{{ open_request_count|intcomma }}</dd>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="rounded-2xl bg-brand-50 p-4">
+              <dt class="text-xs uppercase tracking-[0.14em] text-brand-700">Fulfilled</dt>
+              <dd class="mt-2 text-3xl font-bold text-slate-900">{{ fulfilled_count|intcomma }}</dd>
+            </div>
+            <div class="rounded-2xl bg-accent-50 p-4">
+              <dt class="text-xs uppercase tracking-[0.14em] text-accent-600">Volunteers</dt>
+              <dd class="mt-2 text-3xl font-bold text-slate-900">{{ volunteer_count|intcomma }}</dd>
+            </div>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-900 p-4 text-white">
+            <dt class="text-xs uppercase tracking-[0.14em] text-slate-300">Funds raised</dt>
+            <dd class="mt-2 text-3xl font-bold text-white">${{ funds_raised|floatformat:0|intcomma }}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="platform" class="border-y border-slate-200 bg-white py-16 sm:py-20" aria-labelledby="platform-heading">
+    <div class="max-w-3xl">
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">How it works</p>
+      <h2 id="platform-heading" class="mt-3 font-display text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+        A clean operating model for urgent local support.
+      </h2>
+    </div>
+
+    <div class="mt-10 grid gap-5 md:grid-cols-3">
+      {% for pillar in pillars %}
+        <article class="rounded-2xl border border-slate-200 bg-slate-50 p-6 shadow-sm">
+          <div class="mb-5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white">0{{ forloop.counter }}</div>
+          <h3 class="text-xl font-semibold text-slate-900">{{ pillar.title }}</h3>
+          <p class="mt-3 text-sm leading-relaxed text-slate-600">{{ pillar.blurb }}</p>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="py-16 sm:py-20" aria-labelledby="trust-heading">
+    <div class="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">Why it works</p>
+        <h2 id="trust-heading" class="mt-3 font-display text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+          Built for trust, clarity, and responsible operations.
+        </h2>
+      </div>
+
+      <div class="space-y-5">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 class="text-lg font-semibold text-slate-900">Privacy-first intake</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600">
+            Requests are narrowed to what matters most for triage, while addresses and exact details stay protected until a volunteer is formally matched.
+          </p>
         </div>
-        <div class="border-l-2 border-emerald-700 pl-5">
-          <dt class="font-semibold text-stone-900">You opt in to messages</dt>
-          <dd class="mt-1 text-sm text-stone-600">
-            Every alert carries a stop instruction, and only verified,
-            opted-in volunteers are ever contacted.
-          </dd>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 class="text-lg font-semibold text-slate-900">Verified delivery pathways</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600">
+            Only verified users can take sensitive actions, and payment processing is isolated from card data so the platform remains straightforward and compliant by design.
+          </p>
         </div>
-        <div class="border-l-2 border-emerald-700 pl-5">
-          <dt class="font-semibold text-stone-900">A redirect never settles a payment</dt>
-          <dd class="mt-1 text-sm text-stone-600">
-            Only a signature-verified message from the payment provider can mark
-            a gift as received.
-          </dd>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 class="text-lg font-semibold text-slate-900">Clear operational boundaries</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600">
+            Each role sees a focused view. That keeps the experience professional, consistent, and easy to govern as participation grows.
+          </p>
         </div>
-      </dl>
+      </div>
     </div>
   </section>
 
