@@ -1,0 +1,36 @@
+# fly.toml app configuration file generated for heart-anchor on 2026-12-06T15:04:36Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'heart-anchor'
+primary_region = 'iad'
+console_command = '/code/manage.py shell'
+
+[build]
+[deploy]
+  release_command = 'python manage.py migrate --noinput'
+
+[env]
+  PORT = '8000'
+
+[processes]
+  app = 'gunicorn --bind :8000 --workers 2 heart_anchor.wsgi'
+  celery = 'celery -A src worker --loglevel=INFO'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ['app']
+
+[[vm]]
+  memory = '256mb'
+  cpu_kind = 'shared'
+  cpus = 1
+
+[[statics]]
+  guest_path = '/code/static'
+  url_prefix = '/static/'
