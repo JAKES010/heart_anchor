@@ -364,3 +364,14 @@ similarity validators. Reset links expire after one hour.
 - [ ] PostgreSQL via `DJANGO_DB_ENGINE=postgresql` with `sslmode=require`
 - [ ] `python manage.py check --deploy` reports no warnings
 - [ ] Serve over HTTPS with `DJANGO_USE_PROXY_SSL_HEADER=True` behind a trusted proxy
+
+### Fly.io Docker deployment
+
+The root `Dockerfile` installs the locked `uv` dependencies, collects static
+files, and serves Django with Gunicorn on port 8000. Configure Fly's
+`internal_port` to `8000`. Set production configuration with `fly secrets set`
+or the Fly dashboard; never put `DJANGO_SECRET_KEY`, database credentials, or
+provider tokens in the Dockerfile. The `.dockerignore` keeps local environment
+files and the SQLite database out of the image. Use PostgreSQL for persistent
+production data, then run migrations against that database before serving
+traffic.

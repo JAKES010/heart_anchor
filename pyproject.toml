@@ -10,6 +10,7 @@ dependencies = [
     # >=5.1 for {% querystring %} in pagination; <7.0 so the pin admits the
     # 6.x already installed rather than silently downgrading it on sync.
     "django>=5.1,<7.0",
+    "gunicorn>=27.0.1",
     "psycopg[binary]>=3.3.9",
     "python-dotenv>=1.0",
     "stripe>=15.6.1",
