@@ -13,6 +13,10 @@ console_command = '/code/manage.py shell'
 
 [env]
   PORT = '8000'
+  DJANGO_DEBUG = 'False'
+  DJANGO_ALLOWED_HOSTS = 'heart-anchor.fly.dev'
+  DJANGO_CSRF_TRUSTED_ORIGINS = 'https://heart-anchor.fly.dev'
+  DJANGO_USE_PROXY_SSL_HEADER = 'True'
 
 [processes]
   app = 'gunicorn --bind :8000 --workers 2 heart_anchor.wsgi:application'
